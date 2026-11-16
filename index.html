@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#059669">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="短语收集本">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>短语收集本</title>
+<style>
+:root{--bg:#f4f2ee;--card:#fff;--ink:#1a1a1a;--sub:#8a857d;--accent:#059669;--line:#e7e3dc;--ok:#16a34a;--bad:#dc2626}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:64px}
+header{background:linear-gradient(135deg,#059669,#0d9488);color:#fff;padding:16px 16px 14px;padding-top:calc(16px + env(safe-area-inset-top))}
+header .top{display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:19px;font-weight:700;letter-spacing:.5px}
+header h1 .zh{display:block;font-size:11px;color:#c8f3e4;font-weight:400;letter-spacing:1px;margin-top:2px}
+header .gear{background:rgba(255,255,255,.16);border:none;color:#fff;font-size:17px;width:38px;height:38px;border-radius:10px;cursor:pointer}
+.hintbar{background:#e7f8f0;color:#065f46;font-size:12.5px;padding:9px 14px;line-height:1.6;border-bottom:1px solid #d3f2e5}
+.hintbar b{font-weight:700}
+main{padding:12px 12px 20px;max-width:560px;margin:0 auto}
+.cap-box{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.cap-row{display:flex;gap:9px}
+.cap-row input{flex:1;border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:17px;outline:none;background:#fff;min-width:0}
+.cap-row input:focus{border-color:var(--accent)}
+.cap-row button{flex:0 0 auto;padding:0 18px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.quick{display:flex;gap:8px;margin-top:10px}
+.quick button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:#f7f5f1;color:#555;font-size:13px;cursor:pointer}
+.result{margin-top:14px;background:var(--card);border-radius:16px;padding:16px 14px;box-shadow:0 1px 4px rgba(0,0,0,.06);display:none}
+.result.show{display:block}
+.r-head{display:flex;align-items:flex-start;gap:10px}
+.r-main{flex:1;min-width:0}
+.r-word{font-size:22px;font-weight:800;word-break:break-word;line-height:1.25}
+.r-hit{color:#0b7a3b;font-size:12.5px;margin-top:4px}
+.r-notfound{color:#b02a2a;font-size:12.5px;margin-top:4px}
+.r-spk{flex:0 0 auto;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.r-spk.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.r-folder{display:flex;align-items:center;gap:8px;margin-top:12px}
+.r-folder label{font-size:12.5px;color:var(--sub);white-space:nowrap}
+.r-folder select{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:14px;background:#fff;outline:none}
+.lbl{display:block;font-size:12.5px;color:var(--sub);margin:12px 0 6px}
+textarea.cap-tr,.cap-note{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;outline:none;background:#faf9f7;font-family:inherit}
+textarea.cap-tr{min-height:70px;resize:vertical}
+.r-actions{margin-top:14px;display:flex;gap:9px}
+.r-actions button{flex:1;padding:13px;border-radius:12px;font-size:15px;border:none;cursor:pointer;font-weight:600}
+.r-save{background:var(--accent);color:#fff}
+.r-save.saved{background:var(--ok);color:#fff}
+.r-listen{background:#f3f0ea;color:#555}
+.sec-title{font-size:13px;color:var(--sub);margin:16px 2px 8px;font-weight:600}
+.search-row{display:flex;gap:8px;margin-bottom:10px}
+.search-row input{flex:1;border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-size:15px;outline:none;background:#fff}
+.chips{display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap}
+.chip{flex:1;padding:8px 6px;border-radius:20px;border:1px solid var(--line);background:#fff;color:#666;font-size:12.5px;cursor:pointer;white-space:nowrap;text-align:center}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.foldchips{display:flex;gap:7px;margin-bottom:10px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.foldchips::-webkit-scrollbar{display:none}
+.fchip{flex:0 0 auto;padding:7px 13px;border-radius:20px;border:1px solid var(--line);background:#fff;color:#666;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.fchip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.fchip.add{color:var(--accent);border-style:dashed}
+.fchip.mgr{color:#999}
+.statrow{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 8px}
+.statrow .stats{margin:0}
+.stats{font-size:12.5px;color:var(--sub)}
+.stats b{color:var(--accent)}
+.mselect{flex:0 0 auto;padding:6px 12px;border-radius:16px;border:1px solid var(--line);background:#fff;color:#666;font-size:12px;cursor:pointer}
+.mselect.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.wrow{background:var(--card);border-radius:13px;padding:12px 13px;display:flex;align-items:flex-start;gap:10px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.wrow.sel{outline:2px solid var(--accent);background:#f0fdf7}
+.wrow .wspk{flex:0 0 auto;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.wrow .wspk.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.wrow .wmain{flex:1;min-width:0}
+.wrow .wen{font-size:15px;font-weight:700;word-break:break-word;line-height:1.4}
+.wrow .wtr{font-size:13px;color:var(--sub);margin-top:3px;line-height:1.55;word-break:break-word}
+.wrow .wtr.note{color:#b7a98a;font-size:12px}
+.wrow .wmeta{font-size:10.5px;color:#c0bbb2;margin-top:4px;display:flex;gap:6px;align-items:center}
+.wrow .badge{display:inline-block;font-size:10px;background:#e0f2fe;color:#0369a1;border-radius:4px;padding:1px 5px}
+.wrow .wops{flex:0 0 auto;display:flex;flex-direction:column;gap:6px}
+.wrow .wops button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:14px;cursor:pointer}
+.wrow .wops .move{color:#0b7a3b}
+.wrow .wops .edit{color:var(--accent)}
+.wrow .wops .done{color:#999}
+.wrow .wops .done.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.wrow .wops .del{color:#c0392b}
+.chk{flex:0 0 auto;width:28px;font-size:20px;display:flex;align-items:center;justify-content:center;align-self:center}
+.review-card{background:var(--card);border-radius:16px;padding:26px 18px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.review-card .spk{font-size:56px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.12);opacity:.6}}
+.review-card .status{color:var(--sub);font-size:13px;margin-top:6px}
+.review-card .word{font-size:24px;font-weight:800;word-break:break-word;margin-top:6px;line-height:1.3}
+.review-card .tr{margin-top:14px;font-size:15px;color:#3a3a3a;line-height:1.7;text-align:left;border-top:1px solid var(--line);padding-top:12px}
+.review-ops{margin-top:18px;display:flex;gap:9px;flex-wrap:wrap}
+.review-ops button{flex:1;padding:13px 6px;border-radius:12px;font-size:14px;border:none;cursor:pointer;font-weight:600;min-width:72px}
+.rop-forgot{background:#fdeeee;color:#b02a2a}
+.rop-again{background:#f3f0ea;color:#555}
+.rop-know{background:#e9f9ef;color:#0b7a3b}
+.rop-master{background:var(--accent);color:#fff}
+.review-ops .reveal{flex:1 1 100%;background:#fff;color:#666;border:1px solid var(--line)}
+.emptystate{text-align:center;padding:46px 20px;color:var(--sub);font-size:14px;line-height:2}
+.emptystate .big{font-size:46px;margin-bottom:8px}
+nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabbar button{flex:1;padding:10px 4px;border:none;background:none;font-size:12px;color:var(--sub);cursor:pointer}
+nav.tabbar button .ic{display:block;font-size:21px;line-height:1.2}
+nav.tabbar button.on{color:var(--accent);font-weight:700}
+nav.tabbar button .bd{display:inline-block;min-width:17px;height:17px;line-height:17px;padding:0 4px;border-radius:9px;background:#f1ede4;color:#999;font-size:10.5px;margin-left:2px}
+nav.tabbar button.on .bd{background:var(--accent);color:#fff}
+.selbar{position:fixed;left:12px;right:12px;bottom:70px;z-index:40;display:none;align-items:center;gap:10px;background:#1a1a1a;color:#fff;padding:10px 14px;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.selbar.show{display:flex}
+.selbar span{flex:1;font-size:13px}
+.selbar button{flex:0 0 auto;padding:9px 14px;border-radius:10px;border:none;font-size:13px;font-weight:600;cursor:pointer;background:var(--accent);color:#fff}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%) translateY(20px);background:rgba(0,0,0,.82);color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;opacity:0;transition:.25s;z-index:99;pointer-events:none;max-width:86vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:none;align-items:center;justify-content:center;padding:24px}
+.mask.show{display:flex}
+.sheet{background:#fff;border-radius:18px;padding:20px 18px;width:100%;max-width:400px;max-height:82vh;overflow:auto}
+.sheet h3{font-size:16px;margin-bottom:10px}
+.sheet p{font-size:13.5px;color:var(--sub);line-height:1.7;margin-bottom:8px}
+.sheet select,.sheet textarea,.sheet input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;outline:none;background:#faf9f7;font-family:inherit}
+.sheet textarea{min-height:70px;resize:vertical}
+.sheet .acts{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}
+.sheet .acts button{flex:1;padding:12px;border-radius:11px;font-size:14px;border:none;cursor:pointer;font-weight:600;min-width:90px}
+.sheet .acts .ok{background:var(--accent);color:#fff}
+.sheet .acts .cancel{background:#eee;color:#555}
+.sheet input[type=file]{display:none}
+.frow{display:flex;align-items:center;justify-content:space-between;padding:11px 4px;border-bottom:1px solid var(--line)}
+.frow .fname{font-size:14.5px;font-weight:600}
+.frow .fcnt{font-size:12px;color:var(--sub);font-weight:400;margin-left:6px}
+.frow .fops{display:flex;gap:8px}
+.frow .fops button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:14px;cursor:pointer}
+.frow .fops .del{color:#c0392b}
+.movelist{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.movelist button{padding:12px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:14.5px;cursor:pointer;text-align:left;font-weight:600}
+.movelist button:active{background:#f0fdf7}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>短语收集本<span class="zh">PHRASE NOTEBOOK · 固定搭配 · 离线词典 · 循环朗读</span></h1></div>
+    <button class="gear" onclick="openSettings()">⚙️</button>
+  </div>
+</header>
+<div class="hintbar" id="hintbar" style="display:none"></div>
+
+<main>
+  <!-- 收藏 -->
+  <div id="v-add">
+    <div class="cap-box">
+      <div class="cap-row">
+        <input id="cap-input" placeholder="输入或粘贴短语，如 take advantage of" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button onclick="doLookup()">查词</button>
+      </div>
+      <div class="quick">
+        <button onclick="pasteClip()">📋 粘贴剪贴板</button>
+        <button onclick="clearCap()">清空</button>
+      </div>
+    </div>
+    <div class="result" id="cap-result"></div>
+    <div class="emptystate" id="cap-empty">
+      <div class="big">➕</div>
+      <p>遇到短语、固定搭配，三种方式收进来：<br>
+      ① 其他 App 里<b>长按选中短语 → 分享 → 选「短语收集本」</b><br>
+      ② 复制短语 → 回到这里点「📋 粘贴」<br>
+      ③ 直接在这里输入短语</p>
+    </div>
+  </div>
+
+  <!-- 词本 -->
+  <div id="v-list" style="display:none">
+    <div class="search-row"><input id="list-search" placeholder="🔍 搜索词本…" oninput="renderList()"></div>
+    <div class="foldchips" id="list-folders"></div>
+    <div class="chips" id="list-chips">
+      <button class="chip on" data-f="all" onclick="setFilter('all')">全部</button>
+      <button class="chip" data-f="todo" onclick="setFilter('todo')">待复习</button>
+      <button class="chip" data-f="mastered" onclick="setFilter('mastered')">已掌握</button>
+    </div>
+    <div class="statrow"><div class="stats" id="list-stats"></div><button class="mselect" id="select-toggle" onclick="toggleSelect()">☑ 多选</button></div>
+    <div id="list-body"></div>
+    <div class="quick">
+      <button onclick="exportJSON()">⬆ 导出备份</button>
+      <button onclick="$('import-file').click()">⬇ 导入备份</button>
+      <button onclick="clearAll()">🗑 清空</button>
+    </div>
+  </div>
+
+  <!-- 复习 -->
+  <div id="v-review" style="display:none">
+    <div class="stats" id="review-stats"></div>
+    <div id="review-body"></div>
+  </div>
+</main>
+
+<div class="selbar" id="selbar">
+  <span id="selbar-info">已选 0 个</span>
+  <button onclick="openMoveSel()">📁 移动到…</button>
+</div>
+
+<nav class="tabbar">
+  <button class="on" data-t="add" onclick="setTab('add')"><span class="ic">➕</span>收藏</button>
+  <button data-t="list" onclick="setTab('list')"><span class="ic">📚</span>词本</button>
+  <button data-t="review" onclick="setTab('review')"><span class="ic">🔁</span>复习<span class="bd" id="review-badge">0</span></button>
+</nav>
+
+<div class="mask" id="settings-mask">
+  <div class="sheet">
+    <h3>⚙️ 设置与说明</h3>
+    <p><b>① 如何快速收藏？</b><br>在任意 App（浏览器/小红书/微信文章）里长按选中短语 → 点「分享」→ 选「短语收集本」，即可自动查词并一键收藏。</p>
+    <p><b>② 加到主屏幕</b><br>iPhone：Safari 打开 → 分享 →「添加到主屏幕」。<br>安卓：Chrome 菜单 →「安装应用」或「添加到主屏幕」。</p>
+    <p><b>③ 数据</b>：收藏保存在本机浏览器，建议定期「导出备份」。</p>
+    <p id="dict-info" style="color:#999"></p>
+    <div class="acts">
+      <button class="cancel" onclick="closeSettings()">关闭</button>
+      <button class="ok" id="install-btn" style="display:none" onclick="doInstall()">📲 安装应用</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="fld-mask">
+  <div class="sheet">
+    <h3>📁 管理文件夹</h3>
+    <div id="fld-list"></div>
+    <div class="acts">
+      <button class="ok" onclick="addFolder()">＋ 新建文件夹</button>
+      <button class="cancel" onclick="closeFolderMgr()">完成</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="edit-mask">
+  <div class="sheet">
+    <h3>✏️ 编辑短语</h3>
+    <div id="edit-head"></div>
+    <label class="lbl">🀄 中文释义</label>
+    <textarea id="edit-tr"></textarea>
+    <label class="lbl">📁 归类</label>
+    <select id="edit-folder"></select>
+    <label class="lbl">📝 例句 / 笔记</label>
+    <textarea id="edit-note" placeholder="固定搭配用法、你看到它的句子…"></textarea>
+    <div class="acts">
+      <button class="cancel" onclick="closeEdit()">取消</button>
+      <button class="ok" onclick="saveEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="move-mask">
+  <div class="sheet">
+    <h3>📁 移动到文件夹</h3>
+    <div id="move-list"></div>
+    <div class="acts"><button class="cancel" onclick="closeMove()">取消</button></div>
+  </div>
+</div>
+<input type="file" id="import-file" accept=".json,application/json" onchange="importJSON(event)">
+
+<script src="dict.js"></script>
+<script>
+const LS_KEY = "phrasebook_v1";
+const FLD_KEY = "phrasebook_folders_v1";
+const SCROLL_KEY = "phrasebook_scroll_v1";
+const INTERVAL = [5*60*1000, 60*60*1000, 24*60*60*1000, 3*24*60*60*1000, 7*24*60*60*1000, 14*24*60*60*1000];
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// ---- 数据 ----
+let words = load();
+let folders = loadFolders();
+syncFolders();
+let tab = "add";
+let listFilter = "all";
+let folderFilter = "all";
+let lastFolder = "默认";
+let listScroll = loadScroll();
+let audioOn = true, loopGen = 0, spkToken = 0;
+let curLookup = null;
+let reviewQueue = [], reviewIdx = 0, reviewDone = 0, reviewRevealed = false;
+let deferredInstall = null;
+let editingId = null;
+let selectMode = false;
+let selected = new Set();
+let moveTargets = [];
+
+function load(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)||"[]"); }catch(e){ return []; } }
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(words)); }
+function loadFolders(){ try{ const a = JSON.parse(localStorage.getItem(FLD_KEY)||'["默认"]'); if(!Array.isArray(a)) return ["默认"]; if(!a.includes("默认")) a.unshift("默认"); return a; }catch(e){ return ["默认"]; } }
+function saveFolders(){ localStorage.setItem(FLD_KEY, JSON.stringify(folders)); }
+function syncFolders(){ let changed=false; words.forEach(x=>{ const f=x.folder||"默认"; if(!folders.includes(f)){ folders.push(f); changed=true; } }); if(changed) saveFolders(); }
+function loadScroll(){ try{ const n=parseInt(localStorage.getItem(SCROLL_KEY),10); return isNaN(n)?0:n; }catch(e){ return 0; } }
+function saveScroll(){ try{ localStorage.setItem(SCROLL_KEY, String(listScroll)); }catch(e){} }
+
+// ---- TTS 循环朗读 ----
+function speak(text, onend){
+  if(!text) return;
+  try{
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US"; u.rate = 0.85;
+    const vs = speechSynthesis.getVoices();
+    const pick = vs.find(v=>/google/i.test(v.name)&&/^en/i.test(v.lang))
+              || vs.find(v=>/^en-US/i.test(v.lang))
+              || vs.find(v=>/^en/i.test(v.lang));
+    if(pick) u.voice = pick;
+    const tok = ++spkToken;
+    u.onend = ()=>{ if(tok !== spkToken) return; if(onend) onend(); };
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  }catch(e){ toast("当前浏览器不支持语音朗读"); }
+}
+function loopPlay(text){
+  if(!text || !audioOn) return;
+  const gen = ++loopGen;
+  (function tick(){
+    if(gen !== loopGen || !audioOn) return;
+    speak(text, ()=>{ if(gen === loopGen) setTimeout(tick, 700); });
+  })();
+}
+function stopAudio(){ loopGen++; spkToken++; try{ speechSynthesis.cancel(); }catch(e){} }
+function toggleAudio(){
+  audioOn = !audioOn;
+  if(!audioOn) stopAudio();
+  else if(tab === "review" && reviewQueue[reviewIdx]) loopPlay(reviewQueue[reviewIdx].p);
+  render();
+}
+
+// ---- 查短语 ----
+function normPhrase(raw){
+  let s = (raw||"").toLowerCase().replace(/\s+/g, " ").trim();
+  s = s.replace(/^[^a-z]+|[^a-z]+$/g, "");
+  return s;
+}
+function lookup(raw){
+  const p = normPhrase(raw);
+  if(!p) return null;
+  if(window.PHRASES && PHRASES[p]) return {found:true, phrase:p, tr:PHRASES[p]};
+  return {found:false, phrase:p, tr:""};
+}
+function doLookup(){
+  const raw = $("cap-input").value;
+  const r = lookup(raw);
+  if(!r){ toast("请输入短语"); return; }
+  curLookup = r;
+  $("cap-empty").style.display = "none";
+  const el = $("cap-result");
+  el.classList.add("show");
+  const saved = words.some(x=>normPhrase(x.p)===r.phrase);
+  el.innerHTML = `
+    <div class="r-head">
+      <button class="r-spk" id="r-spk" onclick="toggleResultAudio()">🔊</button>
+      <div class="r-main">
+        <div class="r-word">${esc(r.phrase)}</div>
+        ${r.found ? `<div class="r-hit">✓ 已自动填入离线词典释义，可修改</div>` : `<div class="r-notfound">⚠️ 离线词典未收录，请自己填中文释义</div>`}
+      </div>
+    </div>
+    <div class="r-folder"><label>📁 归类</label><select id="cap-folder">${folders.map(f=>`<option ${f===lastFolder?"selected":""}>${esc(f)}</option>`).join("")}</select></div>
+    <label class="lbl">🀄 中文释义</label>
+    <textarea class="cap-tr" id="cap-tr">${esc(r.tr)}</textarea>
+    <label class="lbl">📝 例句 / 笔记（可选）</label>
+    <input class="cap-note" id="cap-note" placeholder="你看到它的那句话…" autocomplete="off">
+    <div class="r-actions">
+      <button class="r-listen" onclick="toggleResultAudio()">${audioOn?"🔊 循环朗读":"🔇 已暂停"}</button>
+      <button class="r-save ${saved?"saved":""}" onclick="saveCur()">${saved?"✓ 已收藏":"💾 收藏"}</button>
+    </div>`;
+  if(r.found) loopPlay(r.phrase);
+}
+function toggleResultAudio(){
+  const btn = $("r-spk");
+  if(audioOn && curLookup){
+    stopAudio(); audioOn = false;
+    if(btn) btn.classList.remove("on");
+  } else {
+    audioOn = true;
+    if(curLookup) loopPlay(curLookup.phrase);
+    if(btn) btn.classList.add("on");
+  }
+  if(btn) btn.textContent = audioOn ? "🔊" : "🔇";
+  const lb = document.querySelector("#cap-result .r-listen");
+  if(lb) lb.textContent = audioOn ? "🔊 循环朗读" : "🔇 已暂停";
+}
+function saveCur(){
+  if(!curLookup) return;
+  const p = curLookup.phrase;
+  const exists = words.find(x=>normPhrase(x.p)===p);
+  if(exists){ toast("词本里已经有了： "+p); return; }
+  words.push({
+    id: uid(),
+    p: p,
+    tr: $("cap-tr") ? $("cap-tr").value.trim() : curLookup.tr,
+    note: $("cap-note") ? $("cap-note").value.trim() : "",
+    folder: $("cap-folder") ? $("cap-folder").value : "默认",
+    t: Date.now(),
+    mastered: false,
+    level: 0,
+    due: Date.now()
+  });
+  lastFolder = $("cap-folder") ? $("cap-folder").value : "默认";
+  save();
+  toast("已收藏 ✓  共 "+words.length+" 条");
+  clearCap();
+  render();
+}
+function clearCap(){
+  $("cap-input").value = "";
+  $("cap-result").classList.remove("show");
+  $("cap-result").innerHTML = "";
+  $("cap-empty").style.display = "";
+  curLookup = null;
+  stopAudio();
+}
+async function pasteClip(){
+  try{
+    const t = await navigator.clipboard.readText();
+    if(t && t.trim()){ $("cap-input").value = t.trim(); doLookup(); }
+    else toast("剪贴板是空的");
+  }catch(e){
+    toast("请长按输入框手动粘贴");
+    $("cap-input").focus();
+  }
+}
+
+// ---- 文件夹 ----
+function renderFolders(){
+  const chips = [];
+  chips.push(`<button class="fchip ${folderFilter==="all"?"on":""}" onclick="setFolderFilter('all')">全部</button>`);
+  folders.forEach((f,i)=>{
+    chips.push(`<button class="fchip ${folderFilter===f?"on":""}" onclick="setFolderFilterIdx(${i})">${esc(f)}</button>`);
+  });
+  chips.push(`<button class="fchip add" onclick="addFolder()">＋ 文件夹</button>`);
+  chips.push(`<button class="fchip mgr" onclick="openFolderMgr()">管理</button>`);
+  $("list-folders").innerHTML = chips.join("");
+}
+function setFolderFilter(v){ folderFilter = v; renderList(); }
+function setFolderFilterIdx(i){ folderFilter = folders[i]; renderList(); }
+function addFolder(){
+  const name = (prompt("新文件夹名字：")||"").trim();
+  if(!name) return;
+  if(folders.includes(name)){ toast("已经有这个文件夹了"); return; }
+  folders.push(name); saveFolders();
+  renderFolders();
+  if($("fld-mask").classList.contains("show")) renderFolderMgr();
+  render();
+  toast("已新建文件夹「"+name+"」");
+}
+function renameFolderIdx(i){
+  const old = folders[i];
+  if(old === "默认"){ toast("「默认」不能改名"); return; }
+  const name = (prompt("把「"+old+"」重命名为：", old)||"").trim();
+  if(!name || name === old) return;
+  if(folders.includes(name)){ toast("已经有这个文件夹了"); return; }
+  folders[i] = name;
+  words.forEach(x=>{ if((x.folder||"默认")===old) x.folder = name; });
+  if(folderFilter === old) folderFilter = name;
+  if(lastFolder === old) lastFolder = name;
+  save(); saveFolders(); renderFolders(); renderFolderMgr(); render();
+}
+function deleteFolderIdx(i){
+  const name = folders[i];
+  if(name === "默认") return;
+  const cnt = words.filter(x=>(x.folder||"默认")===name).length;
+  if(!confirm(`删除文件夹「${name}」？里面的 ${cnt} 个短语会移到「默认」，不会丢失。`)) return;
+  folders.splice(i,1);
+  words.forEach(x=>{ if((x.folder||"默认")===name) x.folder = "默认"; });
+  if(folderFilter === name) folderFilter = "all";
+  if(lastFolder === name) lastFolder = "默认";
+  save(); saveFolders(); renderFolders(); renderFolderMgr(); render();
+}
+function openFolderMgr(){ renderFolderMgr(); $("fld-mask").classList.add("show"); }
+function closeFolderMgr(){ $("fld-mask").classList.remove("show"); }
+function renderFolderMgr(){
+  $("fld-list").innerHTML = folders.map((f,i)=>{
+    const cnt = words.filter(x=>(x.folder||"默认")===f).length;
+    const isDefault = f === "默认";
+    return `<div class="frow">
+      <div class="fname">📁 ${esc(f)} <span class="fcnt">${cnt} 条</span></div>
+      <div class="fops">
+        ${isDefault?"":`<button class="del" onclick="deleteFolderIdx(${i})">🗑</button>`}
+        <button onclick="renameFolderIdx(${i})">✏️</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// ---- 词本 ----
+function setFilter(f){ listFilter = f; renderList(); }
+function renderList(){
+  const q = normPhrase($("list-search").value);
+  let arr = words.slice();
+  if(q) arr = arr.filter(x=>normPhrase(x.p).includes(q) || (x.tr||"").includes(q) || (x.note||"").includes(q));
+  if(folderFilter !== "all") arr = arr.filter(x=>(x.folder||"默认")===folderFilter);
+  if(listFilter === "todo") arr = arr.filter(x=>!x.mastered);
+  else if(listFilter === "mastered") arr = arr.filter(x=>x.mastered);
+  arr.sort((a,b)=>b.t-a.t);
+  document.querySelectorAll("#list-chips .chip").forEach(c=>c.classList.toggle("on", c.dataset.f===listFilter));
+  const todo = words.filter(x=>!x.mastered).length;
+  $("list-stats").innerHTML = `共 <b>${words.length}</b> 条 · 待复习 <b>${todo}</b> · 已掌握 <b>${words.length-todo}</b>${q?` · 匹配 <b>${arr.length}</b>`:""}`;
+  if(!arr.length){
+    $("list-body").innerHTML = `<div class="emptystate"><div class="big">📚</div><p>${words.length?"没有符合条件的短语":"词本是空的，去「收藏」里加几个短语吧"}</p></div>`;
+    return;
+  }
+  $("list-body").innerHTML = arr.map(x=>{
+    const tr = (x.tr||"").split("\n")[0];
+    const note = x.note ? `<div class="wtr note">📝 ${esc(x.note)}</div>` : "";
+    const d = new Date(x.t);
+    const date = `${d.getMonth()+1}/${d.getDate()}`;
+    const main = `<div class="wmain">
+      <div class="wen">${esc(x.p)}</div>
+      <div class="wtr">${tr?esc(tr):"<i style='color:#bbb'>未填释义</i>"}</div>
+      ${note}
+      <div class="wmeta">${(x.folder&&x.folder!=="默认")?`<span class="badge">${esc(x.folder)}</span>`:""}<span>${date}</span><span>${x.mastered?"✅已掌握":"🔁待复习"}</span></div>
+    </div>`;
+    if(selectMode){
+      return `<div class="wrow ${selected.has(x.id)?"sel":""}" data-id="${x.id}" onclick="toggleSel('${x.id}')">
+        <div class="chk">${selected.has(x.id)?"✅":"⬜"}</div>
+        ${main}
+      </div>`;
+    }
+    return `<div class="wrow">
+      <button class="wspk" onclick="playRow(this,'${x.id}')">🔊</button>
+      ${main}
+      <div class="wops">
+        <button class="move" onclick="openMoveOne('${x.id}')">📁</button>
+        <button class="edit" onclick="openEdit('${x.id}')">✏️</button>
+        <button class="done ${x.mastered?"on":""}" onclick="toggleMastered('${x.id}')">✓</button>
+        <button class="del" onclick="delWord('${x.id}')">✖</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+function playRow(btn, id){
+  const x = words.find(x=>x.id===id);
+  if(!x) return;
+  const was = btn.classList.contains("on");
+  document.querySelectorAll(".wspk.on").forEach(b=>b.classList.remove("on"));
+  if(was){ stopAudio(); return; }
+  btn.classList.add("on");
+  loopPlay(x.p);
+}
+function toggleMastered(id){
+  const x = words.find(x=>x.id===id);
+  if(!x) return;
+  x.mastered = !x.mastered;
+  if(x.mastered) x.due = Number.MAX_SAFE_INTEGER;
+  save(); render();
+}
+function delWord(id){
+  const x = words.find(x=>x.id===id);
+  if(!x) return;
+  if(!confirm("删除 "+x.p+" ？")) return;
+  words = words.filter(y=>y.id!==id);
+  save(); render();
+}
+function clearAll(){
+  if(!words.length) return;
+  if(confirm("确定清空全部 "+words.length+" 个短语？此操作不可恢复。")){
+    words = []; save(); render();
+  }
+}
+function exportJSON(){
+  const blob = new Blob([JSON.stringify(words, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  const d = new Date();
+  a.href = URL.createObjectURL(blob);
+  a.download = `短语收集本-备份-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;
+  a.click();
+  toast("已导出备份");
+}
+function importJSON(ev){
+  const f = ev.target.files[0];
+  if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    try{
+      const arr = JSON.parse(rd.result);
+      if(!Array.isArray(arr)) throw 0;
+      let added = 0;
+      const have = new Set(words.map(x=>normPhrase(x.p)));
+      arr.forEach(x=>{
+        if(x && x.p && !have.has(normPhrase(x.p))){
+          words.push({id:x.id||uid(), p:x.p, tr:x.tr||"", note:x.note||"", folder:x.folder||"默认", t:x.t||Date.now(), mastered:!!x.mastered, level:x.level||0, due:x.due||Date.now()});
+          have.add(normPhrase(x.p)); added++;
+        }
+      });
+      syncFolders();
+      save(); renderFolders(); render();
+      toast("导入完成，新增 "+added+" 条");
+    }catch(e){ toast("文件格式不对"); }
+  };
+  rd.readAsText(f);
+  ev.target.value = "";
+}
+
+// ---- 编辑短语 ----
+function openEdit(id){
+  const x = words.find(y=>y.id===id); if(!x) return;
+  editingId = id;
+  $("edit-head").innerHTML = `<div class="r-word" style="font-size:19px">${esc(x.p)}</div>`;
+  $("edit-tr").value = x.tr || "";
+  $("edit-note").value = x.note || "";
+  $("edit-folder").innerHTML = folders.map(f=>`<option ${(x.folder||"默认")===f?"selected":""}>${esc(f)}</option>`).join("");
+  $("edit-mask").classList.add("show");
+}
+function closeEdit(){ $("edit-mask").classList.remove("show"); editingId = null; }
+function saveEdit(){
+  const x = words.find(y=>y.id===editingId); if(!x) return;
+  x.tr = ($("edit-tr").value||"").trim();
+  x.note = ($("edit-note").value||"").trim();
+  x.folder = $("edit-folder").value || "默认";
+  save(); render(); closeEdit();
+  toast("已保存");
+}
+
+// ---- 多选 + 移动 ----
+function toggleSelect(){
+  selectMode = !selectMode;
+  if(!selectMode) selected.clear();
+  const t = $("select-toggle");
+  if(t){ t.textContent = selectMode ? "✓ 完成" : "☑ 多选"; t.classList.toggle("on", selectMode); }
+  updateSelbar();
+  renderList();
+}
+function resetSelect(){
+  selectMode = false; selected.clear();
+  const t = $("select-toggle"); if(t){ t.textContent = "☑ 多选"; t.classList.remove("on"); }
+  const s = $("selbar"); if(s) s.classList.remove("show");
+}
+function updateSelbar(){
+  const s = $("selbar"); if(!s) return;
+  $("selbar-info").textContent = "已选 "+selected.size+" 个";
+  s.classList.toggle("show", selectMode);
+}
+function toggleSel(id){
+  if(selected.has(id)) selected.delete(id); else selected.add(id);
+  const row = document.querySelector(`.wrow[data-id="${id}"]`);
+  if(row){ row.classList.toggle("sel", selected.has(id)); const c = row.querySelector(".chk"); if(c) c.textContent = selected.has(id)?"✅":"⬜"; }
+  updateSelbar();
+}
+function openMoveOne(id){ moveTargets = [id]; renderMoveList(); $("move-mask").classList.add("show"); }
+function openMoveSel(){
+  if(!selected.size){ toast("先勾选要移动的短语"); return; }
+  moveTargets = [...selected]; renderMoveList(); $("move-mask").classList.add("show");
+}
+function closeMove(){ $("move-mask").classList.remove("show"); }
+function renderMoveList(){
+  $("move-list").innerHTML = `<div class="movelist">` + folders.map((f,i)=>`<button onclick="doMoveToIdx(${i})">📁 ${esc(f)}</button>`).join("") + `</div>`;
+}
+function doMoveToIdx(i){
+  const f = folders[i];
+  const n = moveTargets.length;
+  moveTargets.forEach(id=>{ const x = words.find(y=>y.id===id); if(x) x.folder = f; });
+  save();
+  closeMove();
+  if(selectMode){ selectMode = false; selected.clear(); const t = $("select-toggle"); if(t){ t.textContent = "☑ 多选"; t.classList.remove("on"); } const s = $("selbar"); if(s) s.classList.remove("show"); }
+  renderFolders(); render();
+  toast("已移动 "+n+" 条到「"+f+"」");
+  moveTargets = [];
+}
+
+// ---- 复习（简单间隔重复）----
+function buildReviewQueue(){
+  const now = Date.now();
+  reviewQueue = words.filter(x=>!x.mastered && x.due <= now).sort((a,b)=>a.due-b.due);
+  reviewIdx = 0; reviewDone = 0;
+}
+function renderReview(){
+  const now = Date.now();
+  const dueNow = words.filter(x=>!x.mastered && x.due<=now).length;
+  $("review-badge").textContent = dueNow;
+  if(reviewQueue.length === 0) buildReviewQueue();
+  const el = $("review-body");
+  if(!reviewQueue.length || reviewIdx >= reviewQueue.length){
+    $("review-stats").innerHTML = "";
+    el.innerHTML = `<div class="emptystate"><div class="big">🎉</div><p>${words.length?"当前没有待复习的短语了！<br>过段时间再来，或去「词本」再听几遍。":"先去「收藏」里加几个短语吧"}</p></div>`;
+    stopAudio();
+    return;
+  }
+  const cur = reviewQueue[reviewIdx];
+  $("review-stats").innerHTML = `待复习 <b>${reviewQueue.length}</b> · 本次已过 <b>${reviewDone}</b> · 第 <b>${reviewIdx+1}</b> 个`;
+  const tr = (cur.tr||"").split("\n");
+  el.innerHTML = `<div class="review-card">
+    ${reviewRevealed ? `
+      <div class="word">${esc(cur.p)}</div>
+      <div class="tr">${tr.map(l=>`<div class="line">${esc(l)}</div>`).join("")}${cur.note?`<div class="line note" style="color:#999;font-size:13px">📝 ${esc(cur.note)}</div>`:""}</div>`
+    : `<div class="spk">🔊</div><div class="status">正在循环朗读 · 听出来了吗？</div>`}
+    <div class="review-ops">
+      <button class="reveal" onclick="reviewReveal()">${reviewRevealed?"👀 已显示":"👀 显示释义"}</button>
+      <button class="rop-forgot" onclick="reviewAnswer('forgot')">✗ 忘了</button>
+      <button class="rop-again" onclick="reviewAnswer('again')">${audioOn?"🔇 暂停":"🔊 朗读"}</button>
+      <button class="rop-know" onclick="reviewAnswer('know')">✓ 记得</button>
+      <button class="rop-master" onclick="reviewAnswer('master')">✓✓ 掌握</button>
+    </div>
+  </div>`;
+  if(audioOn) loopPlay(cur.p);
+}
+function reviewReveal(){ reviewRevealed = true; renderReview(); }
+function reviewAnswer(act){
+  const cur = reviewQueue[reviewIdx];
+  if(!cur) return;
+  if(act === "again"){ toggleAudio(); return; }
+  if(act === "know"){
+    cur.level = Math.min(cur.level + 1, 5);
+    cur.due = Date.now() + INTERVAL[cur.level];
+  } else if(act === "forgot"){
+    cur.level = 0;
+    cur.due = Date.now();
+    reviewQueue.splice(reviewIdx, 1);
+    reviewQueue.push(cur);
+  } else if(act === "master"){
+    cur.mastered = true;
+    cur.due = Number.MAX_SAFE_INTEGER;
+  }
+  save();
+  reviewDone++;
+  reviewRevealed = false;
+  if(act !== "forgot") reviewIdx++;
+  renderReview();
+}
+
+// ---- 切换 ----
+function setTab(t){
+  stopAudio();
+  resetSelect();
+  if(tab === "list" && t !== "list") listScroll = window.scrollY;
+  tab = t;
+  ["add","list","review"].forEach(k=>{ $("v-"+k).style.display = (k===t)?"":"none"; });
+  document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("on", b.dataset.t===t));
+  if(t === "list"){
+    renderFolders(); renderList();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0, listScroll)));
+  } else if(t === "add" || t === "review"){
+    window.scrollTo(0, 0);
+  }
+  if(t === "review"){ reviewRevealed = false; buildReviewQueue(); renderReview(); }
+}
+function render(){
+  document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("on", b.dataset.t===tab));
+  $("review-badge").textContent = words.filter(x=>!x.mastered && x.due<=Date.now()).length;
+  if(tab === "list") renderList();
+  else if(tab === "review") renderReview();
+}
+
+// ---- 设置 ----
+function openSettings(){
+  $("settings-mask").classList.add("show");
+  $("dict-info").textContent = "离线短语词典条数：" + (window.PHRASES_N||0) + "（ECDICT）";
+}
+function closeSettings(){ $("settings-mask").classList.remove("show"); }
+
+// ---- 分享直达 ----
+function handleShare(){
+  const q = new URLSearchParams(location.search);
+  let shared = q.get("text") || q.get("title") || "";
+  if(!shared) return;
+  shared = shared.trim().replace(/\s+/g, " ");
+  if(!shared) return;
+  setTab("add");
+  $("cap-input").value = shared;
+  doLookup();
+  toast("已从分享读入短语");
+}
+
+// ---- 初始化 ----
+function toast(m){
+  let t = document.querySelector(".toast");
+  if(!t){ t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); }
+  t.textContent = m; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 1600);
+}
+if("speechSynthesis" in window){ speechSynthesis.onvoiceschanged = ()=>{}; speechSynthesis.getVoices(); }
+
+if(/iPhone|iPad|iPod/i.test(navigator.userAgent) && !navigator.standalone){
+  const h = $("hintbar");
+  h.style.display = "";
+  h.innerHTML = "💡 加到主屏幕：用 Safari 打开 → 点分享 <b>⎋</b> →「添加到主屏幕」，就像 App 一样。";
+}
+window.addEventListener("beforeinstallprompt", e=>{
+  e.preventDefault();
+  deferredInstall = e;
+  const b = $("install-btn");
+  if(b) b.style.display = "";
+});
+function doInstall(){ if(deferredInstall){ deferredInstall.prompt(); deferredInstall = null; $("install-btn").style.display = "none"; } }
+
+// SW 注册
+if("serviceWorker" in navigator){
+  window.addEventListener("load", ()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
+}
+
+// 记住词本滚动位置
+let scrollTimer = null;
+window.addEventListener("scroll", ()=>{
+  if(tab !== "list") return;
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(()=>{ listScroll = window.scrollY; saveScroll(); }, 250);
+});
+
+render();
+renderFolders();
+handleShare();
+</script>
+</body>
+</html>
