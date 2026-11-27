@@ -1,4 +1,4 @@
-const CORE = "phrasebook-core-v3";
+const CORE = "phrasebook-core-v4";
 const DICT = "phrasebook-dict-v1";
 const CORE_ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
