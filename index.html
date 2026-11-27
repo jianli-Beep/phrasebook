@@ -64,6 +64,8 @@ textarea.cap-tr{min-height:70px;resize:vertical}
 .fchip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .fchip.add{color:var(--accent);border-style:dashed}
 .fchip.mgr{color:#999}
+.fchip .fc{display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 5px;border-radius:8px;background:#f1ede4;color:#999;font-size:10.5px;margin-left:3px;text-align:center}
+.fchip.on .fc{background:rgba(255,255,255,.28);color:#fff}
 .statrow{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 8px}
 .statrow .stats{margin:0}
 .stats{font-size:12.5px;color:var(--sub)}
@@ -370,16 +372,18 @@ function toggleAudio(){
 }
 
 // ---- 查短语 ----
+function cleanPhrase(raw){ return (raw||"").replace(/\s+/g, " ").trim(); }   // 保留原输入的大小写与符号，只合并空格
 function normPhrase(raw){
-  let s = (raw||"").toLowerCase().replace(/\s+/g, " ").trim();
+  let s = cleanPhrase(raw).toLowerCase();
   s = s.replace(/^[^a-z]+|[^a-z]+$/g, "");
   return s;
 }
 function lookup(raw){
-  const p = normPhrase(raw);
-  if(!p) return null;
-  if(window.PHRASES && PHRASES[p]) return {found:true, phrase:p, tr:PHRASES[p]};
-  return {found:false, phrase:p, tr:""};
+  const phrase = cleanPhrase(raw);    // 显示/保存用：原输入结构
+  const key = normPhrase(raw);        // 查词典/去重用：规范化小写
+  if(!key) return null;
+  if(window.PHRASES && PHRASES[key]) return {found:true, phrase:phrase, key:key, tr:PHRASES[key]};
+  return {found:false, phrase:phrase, key:key, tr:""};
 }
 function doLookup(){
   const raw = $("cap-input").value;
@@ -389,7 +393,7 @@ function doLookup(){
   $("cap-empty").style.display = "none";
   const el = $("cap-result");
   el.classList.add("show");
-  const saved = words.some(x=>normPhrase(x.p)===r.phrase);
+  const saved = words.some(x=>normPhrase(x.p)===r.key);
   el.innerHTML = `
     <div class="r-head">
       <button class="r-spk" id="r-spk" onclick="toggleResultAudio()">🔊</button>
@@ -426,8 +430,9 @@ function toggleResultAudio(){
 function saveCur(){
   if(!curLookup) return;
   const p = curLookup.phrase;
-  const exists = words.find(x=>normPhrase(x.p)===p);
-  if(exists){ toast("词本里已经有了： "+p); return; }
+  const key = curLookup.key;
+  const exists = words.find(x=>normPhrase(x.p)===key);
+  if(exists){ toast("词本里已经有了： "+exists.p); return; }
   words.push({
     id: uid(),
     p: p,
@@ -467,9 +472,11 @@ async function pasteClip(){
 // ---- 文件夹 ----
 function renderFolders(){
   const chips = [];
-  chips.push(`<button class="fchip ${folderFilter==="all"?"on":""}" onclick="setFolderFilter('all')">全部</button>`);
+  const total = words.length;
+  chips.push(`<button class="fchip ${folderFilter==="all"?"on":""}" onclick="setFolderFilter('all')">全部 <span class="fc">${total}</span></button>`);
   folders.forEach((f,i)=>{
-    chips.push(`<button class="fchip ${folderFilter===f?"on":""}" onclick="setFolderFilterIdx(${i})">${esc(f)}</button>`);
+    const cnt = words.filter(x=>(x.folder||"默认")===f).length;
+    chips.push(`<button class="fchip ${folderFilter===f?"on":""}" onclick="setFolderFilterIdx(${i})">${esc(f)} <span class="fc">${cnt}</span></button>`);
   });
   chips.push(`<button class="fchip add" onclick="addFolder()">＋ 文件夹</button>`);
   chips.push(`<button class="fchip mgr" onclick="openFolderMgr()">管理</button>`);
